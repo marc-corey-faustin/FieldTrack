@@ -6,6 +6,7 @@ namespace FieldTrack.Api.Data;
 public class FieldTrackDbContext(DbContextOptions<FieldTrackDbContext> options) : DbContext(options)
 {
     public DbSet<WorkOrder> WorkOrders => Set<WorkOrder>();
+    public DbSet<Technician> Technicians => Set<Technician>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -13,7 +14,6 @@ public class FieldTrackDbContext(DbContextOptions<FieldTrackDbContext> options) 
         workOrder.Property(w => w.Title).HasMaxLength(200);
         workOrder.Property(w => w.Description).HasMaxLength(2000);
         workOrder.Property(w => w.Address).HasMaxLength(300);
-        workOrder.Property(w => w.AssignedTo).HasMaxLength(100);
         // Save the status as text ("Open") so the database is easy to read.
         workOrder.Property(w => w.Status).HasConversion<string>().HasMaxLength(20);
         workOrder.HasIndex(w => w.Status);
@@ -22,5 +22,12 @@ public class FieldTrackDbContext(DbContextOptions<FieldTrackDbContext> options) 
             .HasConversion(v => v, v => DateTime.SpecifyKind(v, DateTimeKind.Utc));
         workOrder.Property(w => w.CompletedAt)
             .HasConversion(v => v, v => v.HasValue ? DateTime.SpecifyKind(v.Value, DateTimeKind.Utc) : v);
+        // A technician can't be deleted while work orders still point at them.
+        workOrder.HasOne(w => w.Technician).WithMany().HasForeignKey(w => w.TechnicianId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        var technician = modelBuilder.Entity<Technician>();
+        technician.Property(t => t.Name).HasMaxLength(100);
+        technician.Property(t => t.Phone).HasMaxLength(30);
     }
 }

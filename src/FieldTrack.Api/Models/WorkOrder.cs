@@ -26,10 +26,24 @@ public class WorkOrder
     public required string Title { get; set; }
     public string? Description { get; set; }
     public required string Address { get; set; }
-    public string? AssignedTo { get; set; }
+    public int? TechnicianId { get; set; }
+    public Technician? Technician { get; set; }
     public WorkOrderStatus Status { get; set; } = WorkOrderStatus.Open;
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public DateTime? CompletedAt { get; set; }
+
+    // Returns an error message, or null if the technician was set.
+    public string? SetTechnician(int? technicianId)
+    {
+        if (technicianId is null && Status is WorkOrderStatus.Assigned or WorkOrderStatus.InProgress)
+            return $"A work order that is {Status} needs a technician. Move it back to Open first.";
+
+        if (technicianId != TechnicianId)
+            Technician = null;
+
+        TechnicianId = technicianId;
+        return null;
+    }
 
     public bool CanMoveTo(WorkOrderStatus next) => AllowedMoves[Status].Contains(next);
 
@@ -39,11 +53,14 @@ public class WorkOrder
         if (!CanMoveTo(next))
             return $"Can't move a work order from {Status} to {next}.";
 
-        if (next == WorkOrderStatus.Assigned && string.IsNullOrWhiteSpace(AssignedTo))
-            return "Set AssignedTo before marking a work order Assigned.";
+        if (next == WorkOrderStatus.Assigned && TechnicianId is null)
+            return "Assign a technician before marking a work order Assigned.";
 
         if (next == WorkOrderStatus.Open)
-            AssignedTo = null;
+        {
+            TechnicianId = null;
+            Technician = null;
+        }
 
         if (next == WorkOrderStatus.Completed)
             CompletedAt = DateTime.UtcNow;

@@ -29,7 +29,11 @@ if (app.Environment.IsDevelopment())
     app.UseSwaggerUI(options => options.SwaggerEndpoint("/openapi/v1.json", "FieldTrack"));
 }
 
-app.UseHttpsRedirection();
+// In Development the app runs on plain http, so only redirect to https elsewhere.
+if (!app.Environment.IsDevelopment())
+{
+    app.UseHttpsRedirection();
+}
 
 app.UseAuthorization();
 

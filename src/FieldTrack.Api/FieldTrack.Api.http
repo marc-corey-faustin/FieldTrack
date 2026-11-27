@@ -1,5 +1,20 @@
 @FieldTrack.Api_HostAddress = http://localhost:5107
 
+### Create a technician
+POST {{FieldTrack.Api_HostAddress}}/api/technicians
+Content-Type: application/json
+
+{
+  "name": "Jordan Lee",
+  "phone": "410-555-0100"
+}
+
+### List technicians
+GET {{FieldTrack.Api_HostAddress}}/api/technicians
+
+### One technician's open work orders
+GET {{FieldTrack.Api_HostAddress}}/api/technicians/1/work-orders?status=Open
+
 ### Create a work order
 POST {{FieldTrack.Api_HostAddress}}/api/work-orders
 Content-Type: application/json
@@ -19,7 +34,7 @@ GET {{FieldTrack.Api_HostAddress}}/api/work-orders?status=Open
 ### Get one work order
 GET {{FieldTrack.Api_HostAddress}}/api/work-orders/1
 
-### Assign a technician (edit the work order)
+### Assign technician 1 (edit the work order)
 PUT {{FieldTrack.Api_HostAddress}}/api/work-orders/1
 Content-Type: application/json
 
@@ -27,7 +42,7 @@ Content-Type: application/json
   "title": "Fix leaking water heater",
   "description": "Customer says it drips from the bottom valve.",
   "address": "123 Main St, Columbia, MD 21044",
-  "assignedTo": "Jordan Lee"
+  "technicianId": 1
 }
 
 ### Move it to Assigned (then InProgress, then Completed)

@@ -15,12 +15,32 @@ partial class FieldTrackDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261127025506_InitialCreate";
+    public override string LastMigrationId => "20261127214725_AddTechnicians";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
 #pragma warning disable 612, 618
         modelBuilder.HasAnnotation("ProductVersion", "11.0.0");
+
+        modelBuilder.Entity("FieldTrack.Api.Models.Technician", b =>
+            {
+                b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("INTEGER");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("Phone")
+                    .HasMaxLength(30)
+                    .HasColumnType("TEXT");
+
+                b.HasKey("Id");
+
+                b.ToTable("Technicians");
+            });
 
         modelBuilder.Entity("FieldTrack.Api.Models.WorkOrder", b =>
             {
@@ -31,10 +51,6 @@ partial class FieldTrackDbContextModelSnapshot : ModelSnapshot
                 b.Property<string>("Address")
                     .IsRequired()
                     .HasMaxLength(300)
-                    .HasColumnType("TEXT");
-
-                b.Property<string>("AssignedTo")
-                    .HasMaxLength(100)
                     .HasColumnType("TEXT");
 
                 b.Property<DateTime?>("CompletedAt")
@@ -52,6 +68,9 @@ partial class FieldTrackDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(20)
                     .HasColumnType("TEXT");
 
+                b.Property<int?>("TechnicianId")
+                    .HasColumnType("INTEGER");
+
                 b.Property<string>("Title")
                     .IsRequired()
                     .HasMaxLength(200)
@@ -61,7 +80,19 @@ partial class FieldTrackDbContextModelSnapshot : ModelSnapshot
 
                 b.HasIndex("Status");
 
+                b.HasIndex("TechnicianId");
+
                 b.ToTable("WorkOrders");
+            });
+
+        modelBuilder.Entity("FieldTrack.Api.Models.WorkOrder", b =>
+            {
+                b.HasOne("FieldTrack.Api.Models.Technician", "Technician")
+                    .WithMany()
+                    .HasForeignKey("TechnicianId")
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                b.Navigation("Technician");
             });
 #pragma warning restore 612, 618
     }
