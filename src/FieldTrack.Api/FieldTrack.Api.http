@@ -1,7 +1,28 @@
 @FieldTrack.Api_HostAddress = http://localhost:5107
+# Run "Log in" below, then paste the token it returns here.
+@token = paste-token-here
+
+### Register
+POST {{FieldTrack.Api_HostAddress}}/api/auth/register
+Content-Type: application/json
+
+{
+  "email": "you@example.com",
+  "password": "pick-a-password-1"
+}
+
+### Log in (copy "token" from the response into @token above)
+POST {{FieldTrack.Api_HostAddress}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "you@example.com",
+  "password": "pick-a-password-1"
+}
 
 ### Create a technician
 POST {{FieldTrack.Api_HostAddress}}/api/technicians
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
@@ -11,12 +32,15 @@ Content-Type: application/json
 
 ### List technicians
 GET {{FieldTrack.Api_HostAddress}}/api/technicians
+Authorization: Bearer {{token}}
 
 ### One technician's open work orders
 GET {{FieldTrack.Api_HostAddress}}/api/technicians/1/work-orders?status=Open
+Authorization: Bearer {{token}}
 
 ### Create a work order
 POST {{FieldTrack.Api_HostAddress}}/api/work-orders
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
@@ -27,15 +51,19 @@ Content-Type: application/json
 
 ### List all work orders
 GET {{FieldTrack.Api_HostAddress}}/api/work-orders
+Authorization: Bearer {{token}}
 
 ### List only open work orders
 GET {{FieldTrack.Api_HostAddress}}/api/work-orders?status=Open
+Authorization: Bearer {{token}}
 
 ### Get one work order
 GET {{FieldTrack.Api_HostAddress}}/api/work-orders/1
+Authorization: Bearer {{token}}
 
 ### Assign technician 1 (edit the work order)
 PUT {{FieldTrack.Api_HostAddress}}/api/work-orders/1
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
@@ -47,6 +75,7 @@ Content-Type: application/json
 
 ### Move it to Assigned (then InProgress, then Completed)
 PATCH {{FieldTrack.Api_HostAddress}}/api/work-orders/1/status
+Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
@@ -55,3 +84,4 @@ Content-Type: application/json
 
 ### Delete a work order
 DELETE {{FieldTrack.Api_HostAddress}}/api/work-orders/1
+Authorization: Bearer {{token}}

@@ -1,12 +1,14 @@
 using FieldTrack.Api.Contracts;
 using FieldTrack.Api.Data;
 using FieldTrack.Api.Models;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
 namespace FieldTrack.Api.Controllers;
 
 [ApiController]
+[Authorize]
 [Route("api/technicians")]
 public class TechniciansController(FieldTrackDbContext db) : ControllerBase
 {

@@ -7,6 +7,7 @@ public class FieldTrackDbContext(DbContextOptions<FieldTrackDbContext> options) 
 {
     public DbSet<WorkOrder> WorkOrders => Set<WorkOrder>();
     public DbSet<Technician> Technicians => Set<Technician>();
+    public DbSet<User> Users => Set<User>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -29,5 +30,9 @@ public class FieldTrackDbContext(DbContextOptions<FieldTrackDbContext> options) 
         var technician = modelBuilder.Entity<Technician>();
         technician.Property(t => t.Name).HasMaxLength(100);
         technician.Property(t => t.Phone).HasMaxLength(30);
+
+        var user = modelBuilder.Entity<User>();
+        user.Property(u => u.Email).HasMaxLength(254);
+        user.HasIndex(u => u.Email).IsUnique();
     }
 }

@@ -1,6 +1,12 @@
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json.Serialization;
+using FieldTrack.Api.Auth;
 using FieldTrack.Api.Data;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.IdentityModel.Tokens;
+using Microsoft.OpenApi;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -11,8 +17,53 @@ builder.Services.AddControllers()
     .AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 builder.Services.AddDbContext<FieldTrackDbContext>(options =>
     options.UseSqlite(builder.Configuration.GetConnectionString("FieldTrack")));
+
+// Login tokens. The signing key comes from config (Jwt:Key) and is never stored in the repo.
+// In Development, if no key is set, a random one is made at startup, so tokens stop working after a restart.
+var jwtKey = builder.Configuration["Jwt:Key"];
+byte[] keyBytes;
+if (!string.IsNullOrEmpty(jwtKey))
+    keyBytes = Encoding.UTF8.GetBytes(jwtKey);
+else if (builder.Environment.IsDevelopment())
+    keyBytes = RandomNumberGenerator.GetBytes(32);
+else
+    throw new InvalidOperationException("Set Jwt:Key (at least 32 characters) before running outside Development.");
+if (keyBytes.Length < 32)
+    throw new InvalidOperationException("Jwt:Key must be at least 32 characters.");
+
+var jwtSettings = new JwtSettings(
+    Issuer: builder.Configuration["Jwt:Issuer"] ?? "FieldTrack",
+    Audience: builder.Configuration["Jwt:Audience"] ?? "FieldTrack",
+    Key: new SymmetricSecurityKey(keyBytes),
+    Lifetime: TimeSpan.FromMinutes(60));
+builder.Services.AddSingleton(jwtSettings);
+builder.Services.AddSingleton<TokenService>();
+
+builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(options => options.TokenValidationParameters = new TokenValidationParameters
+    {
+        ValidIssuer = jwtSettings.Issuer,
+        ValidAudience = jwtSettings.Audience,
+        IssuerSigningKey = jwtSettings.Key
+    });
+builder.Services.AddAuthorization();
+
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
-builder.Services.AddOpenApi();
+builder.Services.AddOpenApi(options => options.AddDocumentTransformer((document, _, _) =>
+{
+    // Adds the "Authorize" button to Swagger so you can paste in a token.
+    document.Components ??= new OpenApiComponents();
+    document.Components.SecuritySchemes ??= new Dictionary<string, IOpenApiSecurityScheme>();
+    document.Components.SecuritySchemes["Bearer"] = new OpenApiSecurityScheme
+    {
+        Type = SecuritySchemeType.Http,
+        Scheme = "bearer",
+        BearerFormat = "JWT"
+    };
+    document.Security ??= [];
+    document.Security.Add(new OpenApiSecurityRequirement { [new OpenApiSecuritySchemeReference("Bearer", document)] = [] });
+    return Task.CompletedTask;
+}));
 
 var app = builder.Build();
 
@@ -35,6 +86,7 @@ if (!app.Environment.IsDevelopment())
     app.UseHttpsRedirection();
 }
 
+app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();

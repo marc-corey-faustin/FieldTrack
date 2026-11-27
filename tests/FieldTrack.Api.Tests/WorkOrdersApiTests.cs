@@ -1,57 +1,32 @@
 using System.Net;
 using System.Net.Http.Json;
-using System.Text.Json;
-using System.Text.Json.Serialization;
 using FieldTrack.Api.Models;
-using Microsoft.AspNetCore.Mvc.Testing;
 
 namespace FieldTrack.Api.Tests;
 
-// Integration tests: start the real API in memory and call it over HTTP.
-// Each test gets its own throwaway SQLite file, so tests never share data.
-public class WorkOrdersApiTests : IDisposable
+// Integration tests for work orders and technicians. Each test logs in first (see ApiTestBase).
+public class WorkOrdersApiTests : ApiTestBase
 {
-    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
-    {
-        Converters = { new JsonStringEnumConverter() }
-    };
-
-    private readonly string _dbPath = Path.Combine(Path.GetTempPath(), $"fieldtrack-test-{Guid.NewGuid()}.db");
-    private readonly WebApplicationFactory<Program> _factory;
-    private readonly HttpClient _client;
-
-    public WorkOrdersApiTests()
-    {
-        _factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
-            builder.UseSetting("ConnectionStrings:FieldTrack", $"Data Source={_dbPath};Pooling=False"));
-        _client = _factory.CreateClient();
-    }
-
-    public void Dispose()
-    {
-        _client.Dispose();
-        _factory.Dispose();
-        File.Delete(_dbPath);
-    }
+    public override async Task InitializeAsync() => await LogInAsync();
 
     private async Task<WorkOrder> CreateAsync(string title = "Fix leaking water heater")
     {
-        var response = await _client.PostAsJsonAsync("/api/work-orders",
+        var response = await Client.PostAsJsonAsync("/api/work-orders",
             new { title, address = "123 Main St, Columbia, MD" });
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
         return (await response.Content.ReadFromJsonAsync<WorkOrder>(Json))!;
     }
 
     private Task<HttpResponseMessage> ChangeStatusAsync(int id, string status) =>
-        _client.PatchAsJsonAsync($"/api/work-orders/{id}/status", new { status });
+        Client.PatchAsJsonAsync($"/api/work-orders/{id}/status", new { status });
 
     private Task<HttpResponseMessage> AssignAsync(WorkOrder order, int? technicianId) =>
-        _client.PutAsJsonAsync($"/api/work-orders/{order.Id}",
+        Client.PutAsJsonAsync($"/api/work-orders/{order.Id}",
             new { order.Title, order.Description, order.Address, technicianId });
 
     private async Task<Technician> CreateTechnicianAsync(string name = "Jordan Lee")
     {
-        var response = await _client.PostAsJsonAsync("/api/technicians", new { name, phone = "410-555-0100" });
+        var response = await Client.PostAsJsonAsync("/api/technicians", new { name, phone = "410-555-0100" });
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
         return (await response.Content.ReadFromJsonAsync<Technician>(Json))!;
     }
@@ -59,7 +34,7 @@ public class WorkOrdersApiTests : IDisposable
     [Fact]
     public async Task Create_returns_201_with_location_and_open_status()
     {
-        var response = await _client.PostAsJsonAsync("/api/work-orders",
+        var response = await Client.PostAsJsonAsync("/api/work-orders",
             new { title = "Replace breaker", address = "9 Oak Ave" });
 
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
@@ -71,7 +46,7 @@ public class WorkOrdersApiTests : IDisposable
     [Fact]
     public async Task Create_without_title_returns_400()
     {
-        var response = await _client.PostAsJsonAsync("/api/work-orders",
+        var response = await Client.PostAsJsonAsync("/api/work-orders",
             new { title = "", address = "9 Oak Ave" });
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
@@ -80,7 +55,7 @@ public class WorkOrdersApiTests : IDisposable
     [Fact]
     public async Task Get_missing_work_order_returns_404()
     {
-        var response = await _client.GetAsync("/api/work-orders/999");
+        var response = await Client.GetAsync("/api/work-orders/999");
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
@@ -96,7 +71,7 @@ public class WorkOrdersApiTests : IDisposable
         Assert.Equal(HttpStatusCode.OK, (await ChangeStatusAsync(order.Id, "InProgress")).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await ChangeStatusAsync(order.Id, "Completed")).StatusCode);
 
-        var saved = await _client.GetFromJsonAsync<WorkOrder>($"/api/work-orders/{order.Id}", Json);
+        var saved = await Client.GetFromJsonAsync<WorkOrder>($"/api/work-orders/{order.Id}", Json);
         Assert.Equal(WorkOrderStatus.Completed, saved!.Status);
         Assert.Equal("Jordan Lee", saved.Technician!.Name);
         Assert.NotNull(saved.CompletedAt);
@@ -107,7 +82,7 @@ public class WorkOrdersApiTests : IDisposable
     {
         var order = await CreateAsync();
 
-        var saved = await _client.GetFromJsonAsync<WorkOrder>($"/api/work-orders/{order.Id}", Json);
+        var saved = await Client.GetFromJsonAsync<WorkOrder>($"/api/work-orders/{order.Id}", Json);
 
         Assert.Equal(DateTimeKind.Utc, saved!.CreatedAt.Kind);
     }
@@ -155,7 +130,7 @@ public class WorkOrdersApiTests : IDisposable
         var cancelled = await CreateAsync("Cancelled job");
         await ChangeStatusAsync(cancelled.Id, "Cancelled");
 
-        var result = await _client.GetFromJsonAsync<List<WorkOrder>>("/api/work-orders?status=Open", Json);
+        var result = await Client.GetFromJsonAsync<List<WorkOrder>>("/api/work-orders?status=Open", Json);
 
         Assert.Single(result!);
         Assert.Equal(open.Id, result![0].Id);
@@ -166,14 +141,14 @@ public class WorkOrdersApiTests : IDisposable
     {
         var order = await CreateAsync();
 
-        Assert.Equal(HttpStatusCode.NoContent, (await _client.DeleteAsync($"/api/work-orders/{order.Id}")).StatusCode);
-        Assert.Equal(HttpStatusCode.NotFound, (await _client.GetAsync($"/api/work-orders/{order.Id}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await Client.DeleteAsync($"/api/work-orders/{order.Id}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await Client.GetAsync($"/api/work-orders/{order.Id}")).StatusCode);
     }
 
     [Fact]
     public async Task Create_technician_returns_201()
     {
-        var response = await _client.PostAsJsonAsync("/api/technicians", new { name = "Jordan Lee" });
+        var response = await Client.PostAsJsonAsync("/api/technicians", new { name = "Jordan Lee" });
 
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
         Assert.NotNull(response.Headers.Location);
@@ -216,7 +191,7 @@ public class WorkOrdersApiTests : IDisposable
         await AssignAsync(samOpen, sam.Id);
         await ChangeStatusAsync(jordanCancelled.Id, "Cancelled");
 
-        var result = await _client.GetFromJsonAsync<List<WorkOrder>>(
+        var result = await Client.GetFromJsonAsync<List<WorkOrder>>(
             $"/api/technicians/{jordan.Id}/work-orders?status=Open", Json);
 
         Assert.Single(result!);
@@ -226,7 +201,7 @@ public class WorkOrdersApiTests : IDisposable
     [Fact]
     public async Task Work_orders_for_missing_technician_returns_404()
     {
-        var response = await _client.GetAsync("/api/technicians/999/work-orders");
+        var response = await Client.GetAsync("/api/technicians/999/work-orders");
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
