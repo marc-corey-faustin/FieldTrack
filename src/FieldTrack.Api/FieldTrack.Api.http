@@ -1,0 +1,42 @@
+@FieldTrack.Api_HostAddress = http://localhost:5107
+
+### Create a work order
+POST {{FieldTrack.Api_HostAddress}}/api/work-orders
+Content-Type: application/json
+
+{
+  "title": "Fix leaking water heater",
+  "description": "Customer says it drips from the bottom valve.",
+  "address": "123 Main St, Columbia, MD 21044"
+}
+
+### List all work orders
+GET {{FieldTrack.Api_HostAddress}}/api/work-orders
+
+### List only open work orders
+GET {{FieldTrack.Api_HostAddress}}/api/work-orders?status=Open
+
+### Get one work order
+GET {{FieldTrack.Api_HostAddress}}/api/work-orders/1
+
+### Assign a technician (edit the work order)
+PUT {{FieldTrack.Api_HostAddress}}/api/work-orders/1
+Content-Type: application/json
+
+{
+  "title": "Fix leaking water heater",
+  "description": "Customer says it drips from the bottom valve.",
+  "address": "123 Main St, Columbia, MD 21044",
+  "assignedTo": "Jordan Lee"
+}
+
+### Move it to Assigned (then InProgress, then Completed)
+PATCH {{FieldTrack.Api_HostAddress}}/api/work-orders/1/status
+Content-Type: application/json
+
+{
+  "status": "Assigned"
+}
+
+### Delete a work order
+DELETE {{FieldTrack.Api_HostAddress}}/api/work-orders/1
