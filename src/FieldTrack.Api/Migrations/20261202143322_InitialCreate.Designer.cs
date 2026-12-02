@@ -3,6 +3,7 @@ using System;
 using FieldTrack.Api.Data;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Metadata;
 using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
@@ -11,68 +12,101 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace FieldTrack.Api.Migrations;
 
 [DbContext(typeof(FieldTrackDbContext))]
-[Migration("20261127214725_AddTechnicians")]
-partial class _20261127214725_AddTechnicians
+[Migration("20261202143322_InitialCreate")]
+partial class _20261202143322_InitialCreate
 {
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)
     {
 #pragma warning disable 612, 618
-        modelBuilder.HasAnnotation("ProductVersion", "11.0.0");
+        modelBuilder
+            .HasAnnotation("ProductVersion", "11.0.0")
+            .HasAnnotation("Relational:MaxIdentifierLength", 128);
+
+        SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
         modelBuilder.Entity("FieldTrack.Api.Models.Technician", b =>
             {
-                b.Property<int>("Id")
+                var id = b.Property<int>("Id")
                     .ValueGeneratedOnAdd()
-                    .HasColumnType("INTEGER");
+                    .HasColumnType("int");
+
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(id);
 
                 b.Property<string>("Name")
                     .IsRequired()
                     .HasMaxLength(100)
-                    .HasColumnType("TEXT");
+                    .HasColumnType("nvarchar(100)");
 
                 b.Property<string>("Phone")
                     .HasMaxLength(30)
-                    .HasColumnType("TEXT");
+                    .HasColumnType("nvarchar(30)");
 
                 b.HasKey("Id");
 
                 b.ToTable("Technicians");
             });
 
+        modelBuilder.Entity("FieldTrack.Api.Models.User", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("int");
+
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(id);
+
+                b.Property<string>("Email")
+                    .IsRequired()
+                    .HasMaxLength(254)
+                    .HasColumnType("nvarchar(254)");
+
+                b.Property<string>("PasswordHash")
+                    .IsRequired()
+                    .HasColumnType("nvarchar(max)");
+
+                b.HasKey("Id");
+
+                b.HasIndex("Email")
+                    .IsUnique();
+
+                b.ToTable("Users");
+            });
+
         modelBuilder.Entity("FieldTrack.Api.Models.WorkOrder", b =>
             {
-                b.Property<int>("Id")
+                var id = b.Property<int>("Id")
                     .ValueGeneratedOnAdd()
-                    .HasColumnType("INTEGER");
+                    .HasColumnType("int");
+
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(id);
 
                 b.Property<string>("Address")
                     .IsRequired()
                     .HasMaxLength(300)
-                    .HasColumnType("TEXT");
+                    .HasColumnType("nvarchar(300)");
 
                 b.Property<DateTime?>("CompletedAt")
-                    .HasColumnType("TEXT");
+                    .HasColumnType("datetime2");
 
                 b.Property<DateTime>("CreatedAt")
-                    .HasColumnType("TEXT");
+                    .HasColumnType("datetime2");
 
                 b.Property<string>("Description")
                     .HasMaxLength(2000)
-                    .HasColumnType("TEXT");
+                    .HasColumnType("nvarchar(2000)");
 
                 b.Property<string>("Status")
                     .IsRequired()
                     .HasMaxLength(20)
-                    .HasColumnType("TEXT");
+                    .HasColumnType("nvarchar(20)");
 
                 b.Property<int?>("TechnicianId")
-                    .HasColumnType("INTEGER");
+                    .HasColumnType("int");
 
                 b.Property<string>("Title")
                     .IsRequired()
                     .HasMaxLength(200)
-                    .HasColumnType("TEXT");
+                    .HasColumnType("nvarchar(200)");
 
                 b.HasKey("Id");
 

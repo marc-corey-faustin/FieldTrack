@@ -5,7 +5,7 @@ using FieldTrack.Api.Models;
 namespace FieldTrack.Api.Tests;
 
 // Integration tests for work orders and technicians. Each test logs in first (see ApiTestBase).
-public class WorkOrdersApiTests : ApiTestBase
+public class WorkOrdersApiTests(SqlServerFixture sql) : ApiTestBase(sql)
 {
     public override async Task InitializeAsync() => await LogInAsync();
 

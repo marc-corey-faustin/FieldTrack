@@ -5,11 +5,13 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using FieldTrack.Api.Contracts;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Data.SqlClient;
 
 namespace FieldTrack.Api.Tests;
 
-// Starts the real API in memory for each test, with its own throwaway SQLite file,
-// so tests never share data. xUnit makes a new instance of the test class for every test.
+// Starts the real API in memory for each test, with its own new database on the shared
+// SQL Server, so tests never share data. xUnit makes a new instance of the test class for every test.
+[Collection("Api")]
 public abstract class ApiTestBase : IAsyncLifetime
 {
     protected static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
@@ -17,14 +19,18 @@ public abstract class ApiTestBase : IAsyncLifetime
         Converters = { new JsonStringEnumConverter() }
     };
 
-    private readonly string _dbPath = Path.Combine(Path.GetTempPath(), $"fieldtrack-test-{Guid.NewGuid()}.db");
     private readonly WebApplicationFactory<Program> _factory;
     protected readonly HttpClient Client;
 
-    protected ApiTestBase()
+    protected ApiTestBase(SqlServerFixture sql)
     {
+        var connectionString = new SqlConnectionStringBuilder(sql.Container.GetConnectionString())
+        {
+            InitialCatalog = $"FieldTrack_{Guid.NewGuid():N}"
+        }.ConnectionString;
+
         _factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
-            builder.UseSetting("ConnectionStrings:FieldTrack", $"Data Source={_dbPath};Pooling=False"));
+            builder.UseSetting("ConnectionStrings:FieldTrack", connectionString));
         Client = _factory.CreateClient();
     }
 
@@ -34,7 +40,6 @@ public abstract class ApiTestBase : IAsyncLifetime
     {
         Client.Dispose();
         _factory.Dispose();
-        File.Delete(_dbPath);
         return Task.CompletedTask;
     }
 

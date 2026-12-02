@@ -3,6 +3,7 @@ using System;
 using FieldTrack.Api.Data;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Metadata;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
 #nullable disable
@@ -15,27 +16,33 @@ partial class FieldTrackDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261127220046_AddUsers";
+    public override string LastMigrationId => "20261202143322_InitialCreate";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
 #pragma warning disable 612, 618
-        modelBuilder.HasAnnotation("ProductVersion", "11.0.0");
+        modelBuilder
+            .HasAnnotation("ProductVersion", "11.0.0")
+            .HasAnnotation("Relational:MaxIdentifierLength", 128);
+
+        SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
         modelBuilder.Entity("FieldTrack.Api.Models.Technician", b =>
             {
-                b.Property<int>("Id")
+                var id = b.Property<int>("Id")
                     .ValueGeneratedOnAdd()
-                    .HasColumnType("INTEGER");
+                    .HasColumnType("int");
+
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(id);
 
                 b.Property<string>("Name")
                     .IsRequired()
                     .HasMaxLength(100)
-                    .HasColumnType("TEXT");
+                    .HasColumnType("nvarchar(100)");
 
                 b.Property<string>("Phone")
                     .HasMaxLength(30)
-                    .HasColumnType("TEXT");
+                    .HasColumnType("nvarchar(30)");
 
                 b.HasKey("Id");
 
@@ -44,18 +51,20 @@ partial class FieldTrackDbContextModelSnapshot : ModelSnapshot
 
         modelBuilder.Entity("FieldTrack.Api.Models.User", b =>
             {
-                b.Property<int>("Id")
+                var id = b.Property<int>("Id")
                     .ValueGeneratedOnAdd()
-                    .HasColumnType("INTEGER");
+                    .HasColumnType("int");
+
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(id);
 
                 b.Property<string>("Email")
                     .IsRequired()
                     .HasMaxLength(254)
-                    .HasColumnType("TEXT");
+                    .HasColumnType("nvarchar(254)");
 
                 b.Property<string>("PasswordHash")
                     .IsRequired()
-                    .HasColumnType("TEXT");
+                    .HasColumnType("nvarchar(max)");
 
                 b.HasKey("Id");
 
@@ -67,37 +76,39 @@ partial class FieldTrackDbContextModelSnapshot : ModelSnapshot
 
         modelBuilder.Entity("FieldTrack.Api.Models.WorkOrder", b =>
             {
-                b.Property<int>("Id")
+                var id = b.Property<int>("Id")
                     .ValueGeneratedOnAdd()
-                    .HasColumnType("INTEGER");
+                    .HasColumnType("int");
+
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(id);
 
                 b.Property<string>("Address")
                     .IsRequired()
                     .HasMaxLength(300)
-                    .HasColumnType("TEXT");
+                    .HasColumnType("nvarchar(300)");
 
                 b.Property<DateTime?>("CompletedAt")
-                    .HasColumnType("TEXT");
+                    .HasColumnType("datetime2");
 
                 b.Property<DateTime>("CreatedAt")
-                    .HasColumnType("TEXT");
+                    .HasColumnType("datetime2");
 
                 b.Property<string>("Description")
                     .HasMaxLength(2000)
-                    .HasColumnType("TEXT");
+                    .HasColumnType("nvarchar(2000)");
 
                 b.Property<string>("Status")
                     .IsRequired()
                     .HasMaxLength(20)
-                    .HasColumnType("TEXT");
+                    .HasColumnType("nvarchar(20)");
 
                 b.Property<int?>("TechnicianId")
-                    .HasColumnType("INTEGER");
+                    .HasColumnType("int");
 
                 b.Property<string>("Title")
                     .IsRequired()
                     .HasMaxLength(200)
-                    .HasColumnType("TEXT");
+                    .HasColumnType("nvarchar(200)");
 
                 b.HasKey("Id");
 

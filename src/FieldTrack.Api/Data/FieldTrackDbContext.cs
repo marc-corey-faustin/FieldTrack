@@ -18,7 +18,7 @@ public class FieldTrackDbContext(DbContextOptions<FieldTrackDbContext> options) 
         // Save the status as text ("Open") so the database is easy to read.
         workOrder.Property(w => w.Status).HasConversion<string>().HasMaxLength(20);
         workOrder.HasIndex(w => w.Status);
-        // SQLite doesn't store time zones, so mark times as UTC again when reading them back.
+        // The database doesn't store time zones, so mark times as UTC again when reading them back.
         workOrder.Property(w => w.CreatedAt)
             .HasConversion(v => v, v => DateTime.SpecifyKind(v, DateTimeKind.Utc));
         workOrder.Property(w => w.CompletedAt)

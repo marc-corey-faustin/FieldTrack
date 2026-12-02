@@ -5,7 +5,7 @@ using FieldTrack.Api.Contracts;
 
 namespace FieldTrack.Api.Tests;
 
-public class AuthApiTests : ApiTestBase
+public class AuthApiTests(SqlServerFixture sql) : ApiTestBase(sql)
 {
     [Fact]
     public async Task Work_orders_without_a_token_returns_401()

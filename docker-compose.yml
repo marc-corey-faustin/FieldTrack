@@ -1,0 +1,25 @@
+# Local SQL Server for development. Start it with: docker compose up -d --wait
+# (--wait returns once SQL Server is ready to take connections, which can take a minute on a Mac).
+# The password is for this local container only. The port is bound to 127.0.0.1,
+# so nothing outside this computer can reach it.
+# Microsoft only publishes SQL Server for Intel/AMD chips, so Apple-chip Macs run it through Rosetta.
+services:
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2025-latest
+    platform: linux/amd64
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: "FieldTrack_Dev_Only_1"
+    ports:
+      - "127.0.0.1:1433:1433"
+    volumes:
+      - fieldtrack-sql:/var/opt/mssql
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P \"$$MSSQL_SA_PASSWORD\" -Q 'SELECT 1' || exit 1"]
+      interval: 5s
+      timeout: 5s
+      start_period: 20s
+      retries: 30
+
+volumes:
+  fieldtrack-sql:

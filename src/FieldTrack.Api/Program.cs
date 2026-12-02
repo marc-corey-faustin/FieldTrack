@@ -16,7 +16,9 @@ builder.Services.AddControllers()
     // Send and accept statuses as text ("Open") instead of numbers (0).
     .AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 builder.Services.AddDbContext<FieldTrackDbContext>(options =>
-    options.UseSqlite(builder.Configuration.GetConnectionString("FieldTrack")));
+    options.UseSqlServer(builder.Configuration.GetConnectionString("FieldTrack"),
+        // SQL Server can take a few seconds to accept connections after its container starts.
+        sql => sql.EnableRetryOnFailure()));
 
 // Login tokens. The signing key comes from config (Jwt:Key) and is never stored in the repo.
 // In Development, if no key is set, a random one is made at startup, so tokens stop working after a restart.
